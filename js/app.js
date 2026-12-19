@@ -624,7 +624,9 @@
 
     /* نسمّع الإجابة الصح بعد لحظة */
     if (!state.mute && SP.ready()) {
-      setTimeout(function () { SP.speak(q.audio, 0.95); }, 520);
+      setTimeout(function () {
+        if (round && round.q === q && !state.mute && SP.ready()) SP.speak(q.audio, 0.95);
+      }, 520);
     }
 
     fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
