@@ -473,7 +473,7 @@
     startTimer();
     SP.whenReady().then(function (ok) {
       if (my !== speakSeq) return;
-      if (!ok) { speechUnavailable(); return; }
+      if (!ok) { SP.broken = true; speechUnavailable(); return; }
       return SP.speak(q.audio, rate).then(function (spoke) {
         if (my !== speakSeq) return;
         sp.classList.remove('speaking');
@@ -486,6 +486,10 @@
   function speechUnavailable() {
     var sp = document.getElementById('speaker');
     if (sp) sp.classList.remove('speaking');
+    ['btn-replay', 'btn-slow'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.disabled = true;
+    });
     var btn = document.getElementById('btn-play');
     if (btn) btn.hidden = true;
     showBanner('مفيش صوت إنجليزي على الجهاز ده، فبنلعب بالقراءة. اللعبة شغالة عادي — السؤال مكتوب تحت.', true);
