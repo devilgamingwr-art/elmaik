@@ -124,7 +124,7 @@
         '<span class="lv-icon" aria-hidden="true">' + ic(L.icon, 24) + '</span>' +
         '<span class="lv-body">' +
         '<span class="lv-title">' + esc(L.title) + '</span>' +
-        '<span class="lv-sub">' + esc(L.sub) + '</span>' +
+        '<span class="lv-sub">' + esc(k === 'l2' && readingMode() ? 'محتاج تسمع · في وضع القراءة بيبقى أسئلة فهم' : L.sub) + '</span>' +
         '<span class="lv-meta">' + (b ? 'أفضل نتيجة <b class="num">' + b + '</b>' : 'لسه مجربتهاش') + '</span>' +
         '</span>' +
         '<span class="lv-go" aria-hidden="true">▶</span>' +
@@ -211,6 +211,10 @@
       state.readMode = e.target.checked;
       save();
       SFX.play('flip');
+      var sub = document.querySelector('.level-card[data-level="l2"] .lv-sub');
+      if (sub) {
+        sub.textContent = state.readMode ? 'محتاج تسمع · في وضع القراءة بيبقى أسئلة فهم' : LEVELS.l2.sub;
+      }
     });
   }
 
@@ -234,6 +238,35 @@
     return shuffle(C[levelKey]).slice(0, L.n).map(function (it) {
       return { type: levelKey, item: it };
     });
+  }
+
+  /* وضع القراءة: مفيش صوت متاح أو مقفول، أو الطالب اختار يقرا */
+  function readingMode() {
+    return !!(state.mute || state.readMode || SP.broken);
+  }
+
+  /* في وضع القراءة بنستبدل أسئلة "اختار الجملة" بأسئلة فهم،
+     عشان الجملة المكتوبة تبقى هي السؤال مش هي نفسها الإجابة */
+  function l3For(usedIds) {
+    usedIds = usedIds || {};
+    var pool = C.l3.filter(function (it) { return !usedIds[it.id]; });
+    if (!pool.length) pool = C.l3;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function readingSafeItems(items) {
+    var used = {};
+    var out = [];
+    items.forEach(function (e) {
+      if (e.type === 'l2') {
+        var it = l3For(used);
+        used[it.id] = true;
+        out.push({ type: 'l3', item: it });
+      } else {
+        out.push(e);
+      }
+    });
+    return out;
   }
 
   function buildQuestion(entry) {
@@ -265,7 +298,14 @@
   function startRound(levelKey) {
     var L = LEVELS[levelKey];
     var items = pickItems(levelKey);
+    var converted = false;
+    if (readingMode()) {
+      var safe = readingSafeItems(items);
+      converted = safe.some(function (e, i) { return e.type !== items[i].type; });
+      items = safe;
+    }
     round = {
+      converted: converted,
       level: levelKey,
       items: items,
       index: 0,
@@ -302,8 +342,9 @@
       '<div class="stage">' +
       '<div class="speaker" id="speaker">' +
       '<div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
-      '<button class="play-big" id="btn-play">▶ اسمع السؤال</button>' +
+      '<button class="play-big" id="btn-play" aria-label="اسمع السؤال">▶</button>' +
       '</div>' +
+      '<div class="speaker-cap" id="speaker-cap">دوس عشان تسمع السؤال</div>' +
       '<div class="readbox" id="readbox" hidden></div>' +
       '</div>' +
 
@@ -354,6 +395,14 @@
     round.timeLeft = round.limit;
     round.q = buildQuestion(round.items[round.index]);
 
+    /* لو الصوت اتفصل في نص الجولة، بنحوّل أي سؤال جملة لسؤال فهم في نفس اللحظة */
+    if (readingMode() && round.q.type === 'l2') {
+      var used = {};
+      round.items.forEach(function (e) { if (e.item && e.item.id) used[e.item.id] = true; });
+      round.q = buildQuestion({ type: 'l3', item: l3For(used) });
+      round.converted = true;
+    }
+
     document.getElementById('qnum').textContent = round.index + 1;
     document.getElementById('qtotal').textContent = round.items.length;
     document.getElementById('score').textContent = round.score;
@@ -368,6 +417,8 @@
     if (round.q.type === 'l3') {
       ask.innerHTML = '<div class="q-en" dir="ltr">' + esc(round.q.prompt) + '</div>' +
         '<div class="q-ar">' + esc(round.q.promptAr) + '</div>';
+    } else if (round.q.type === 'l1' && readingMode()) {
+      ask.innerHTML = '<div class="q-ar">اختار الكلمة اللي معناها كده</div>';
     } else {
       ask.innerHTML = '<div class="q-ar">' + esc(round.q.prompt) + '</div>';
     }
@@ -384,7 +435,9 @@
 
     var playBtn = document.getElementById('btn-play');
     playBtn.hidden = false;
-    playBtn.textContent = '▶ اسمع السؤال';
+    playBtn.textContent = '▶';
+    var cap = document.getElementById('speaker-cap');
+    if (cap) cap.hidden = false;
     document.getElementById('speaker').classList.remove('speaking');
 
     document.getElementById('btn-combo').hidden = round.combo < 2;
@@ -399,13 +452,15 @@
     });
 
     /* لو الصوت مقفول أو الجهاز مفيهوش صوت، نعرض النص على طول */
+    var first = round.index === 0;
     if (state.mute) {
-      showBanner('الصوت مقفول. شغّل الصوت من الزرار اللي فوق عشان تلعب بالسمع، أو اقرا السؤال هنا.', false);
+      if (first) showBanner('الصوت مقفول. شغّل الصوت من الزرار اللي فوق عشان تلعب بالسمع، أو اقرا السؤال هنا.', false);
       renderReadBox();
       startTimer();
     } else if (SP.broken) {
-      speechUnavailable();
+      speechUnavailable(!first);
     } else if (state.readMode) {
+      if (first) showBanner('وضع القراءة شغّال: بنقرا بدل ما نسمع، وأسئلة الجمل بقت أسئلة فهم.', false);
       renderReadBox();
       startTimer();
     }
@@ -448,9 +503,16 @@
     var q = round.q;
     var sp = document.getElementById('speaker');
     if (sp) sp.hidden = true;
+    var capEl = document.getElementById('speaker-cap');
+    if (capEl) capEl.hidden = true;
     box.hidden = false;
-    box.innerHTML = '<div class="read-label">السؤال مكتوب</div>' +
-      '<div class="read-en" dir="ltr">' + esc(q.audio) + '</div>';
+    if (q.type === 'l1') {
+      box.innerHTML = '<div class="read-label">معنى الكلمة</div>' +
+        '<div class="read-ar">' + esc(q.item.ar || '') + '</div>';
+    } else {
+      box.innerHTML = '<div class="read-label">السؤال مكتوب</div>' +
+        '<div class="read-en" dir="ltr">' + esc(q.audio) + '</div>';
+    }
   }
 
   /* ================= الكلام ================= */
@@ -470,6 +532,8 @@
     sp.hidden = false;
     sp.classList.add('speaking');
     if (btn) btn.hidden = true;
+    var capEl = document.getElementById('speaker-cap');
+    if (capEl) capEl.hidden = true;
     startTimer();
     SP.whenReady().then(function (ok) {
       if (my !== speakSeq) return;
@@ -479,11 +543,12 @@
         sp.classList.remove('speaking');
         if (!spoke) { speechUnavailable(); return; }
         if (!q.answered && btn) btn.hidden = false;
+        if (!q.answered && capEl) capEl.hidden = false;
       });
     });
   }
 
-  function speechUnavailable() {
+  function speechUnavailable(quiet) {
     var sp = document.getElementById('speaker');
     if (sp) sp.classList.remove('speaking');
     ['btn-replay', 'btn-slow'].forEach(function (id) {
@@ -492,7 +557,7 @@
     });
     var btn = document.getElementById('btn-play');
     if (btn) btn.hidden = true;
-    showBanner('مفيش صوت إنجليزي على الجهاز ده، فبنلعب بالقراءة. اللعبة شغالة عادي — السؤال مكتوب تحت.', true);
+    if (!quiet) showBanner('مفيش صوت إنجليزي على الجهاز ده، فبنلعب بالقراءة. اللعبة شغالة عادي — السؤال مكتوب تحت.', true);
     renderReadBox();
     startTimer();
   }
@@ -565,6 +630,8 @@
 
     var playBtnAfter = document.getElementById('btn-play');
     if (playBtnAfter) playBtnAfter.hidden = true;
+    var capAfter = document.getElementById('speaker-cap');
+    if (capAfter) capAfter.hidden = true;
 
     if (ok) {
       round.combo += 1;
@@ -608,7 +675,7 @@
       hint +
       '<div class="fb-actions">' +
       ((state.mute || !SP.ready()) ? '' : '<button class="mini" id="fb-hear">' + ic('sound', 15) + '<span>اسمع الصح</span></button>') +
-      '<button class="mini primary" id="fb-next">' + (round.index + 1 >= round.items.length ? 'النتيجة' : 'التالي') + ' ←</button>' +
+      '<button class="mini primary" id="fb-next">' + (round.index + 1 >= round.items.length ? 'النتيجة' : 'اللي بعده') + ' ←</button>' +
       '</div>';
 
     var fbHear = document.getElementById('fb-hear');
