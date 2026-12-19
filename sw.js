@@ -1,5 +1,5 @@
 /* المايك — خدمة العمل بدون نت بعد أول زيارة */
-var CACHE = 'maik-v1';
+var CACHE = 'maik-v2';
 var FILES = [
   './',
   './index.html',
