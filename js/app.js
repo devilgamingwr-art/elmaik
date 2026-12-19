@@ -415,8 +415,17 @@
         answer(Number(b.getAttribute('data-i')), 'pick');
       });
     });
+    syncHint();
+  }
+
+  /* نص التلميح بيتغيّر لو الصوت مقفول */
+  function syncHint() {
     var hintEl = document.getElementById('hintline');
-    if (hintEl) hintEl.hidden = false;
+    if (!hintEl) return;
+    hintEl.hidden = false;
+    hintEl.textContent = readingMode()
+      ? 'مش لازم تستعجل — اقرا زي ما تحب.'
+      : 'مش لازم تستعجل — اسمع زي ما تحب.';
   }
 
   /* في وضع القراءة: سؤال "اختار الجملة" بيتحوّل فورًا لسؤال فهم
@@ -499,6 +508,7 @@
   function renderQuestionChrome() {
     /* بعد تغيير حالة الكتم: نظهر أو نخفي النص */
     convertL2(true);
+    syncHint();
     if (state.mute) {
       showBanner('الصوت مقفول. شغّل الصوت من الزرار اللي فوق عشان تلعب بالسمع، أو اقرا السؤال هنا.', false);
       renderReadBox();
