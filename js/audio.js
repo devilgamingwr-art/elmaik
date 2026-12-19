@@ -18,6 +18,7 @@
     master: null,
     muted: false,
     unlocked: false,
+    vol: 1.6,   /* مستوى الصوت العام للمؤثرات */
 
     init: function () {
       if (this.ctx) return this.ctx;
@@ -25,7 +26,7 @@
       if (!AC) { log('sfx', 'unsupported'); return null; }
       try { this.ctx = new AC(); } catch (e) { log('sfx', 'blocked'); return null; }
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.85;
+      this.master.gain.value = this.muted ? 0 : 1;
       this.master.connect(this.ctx.destination);
       return this.ctx;
     },
@@ -40,7 +41,7 @@
     setMuted: function (m) {
       this.muted = !!m;
       if (this.master && this.ctx) {
-        this.master.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.02);
+        this.master.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.02);
       }
     },
 
@@ -55,7 +56,7 @@
       osc.frequency.setValueAtTime(freq, t0);
       if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(Math.max(gain, 0.0002), t0 + Math.min(0.03, dur * 0.35));
+      g.gain.exponentialRampToValueAtTime(Math.max(gain * this.vol, 0.0002), t0 + Math.min(0.03, dur * 0.35));
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       osc.connect(g);
       g.connect(this.master);
@@ -77,7 +78,7 @@
       f.type = 'lowpass';
       f.frequency.value = cutoff || 700;
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.04);
+      g.gain.exponentialRampToValueAtTime(gain * this.vol, t0 + 0.04);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       osc.connect(f); f.connect(g); g.connect(this.master);
       osc.start(t0);
@@ -101,7 +102,7 @@
       bp.frequency.setValueAtTime(f1 || 1600, t0);
       bp.frequency.exponentialRampToValueAtTime(f2 || 500, t0 + dur);
       var g = c.createGain();
-      g.gain.setValueAtTime(gain || 0.05, t0);
+      g.gain.setValueAtTime((gain || 0.05) * this.vol, t0);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       src.connect(bp); bp.connect(g); g.connect(this.master);
       src.start(t0);
