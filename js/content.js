@@ -122,7 +122,7 @@ window.MAIK_CONTENT = {
       q: 'When did they visit the Pyramids?', qAr: 'زاروا الأهرامات إمتى؟',
       choices: ['Last Friday', 'Last Saturday', 'Next Friday', 'Two weeks ago'], answer: 0, hint: 'last Friday = الجمعة اللي فاتت.' },
     { id: 'l3-11', audio: 'The doctor told Hana to drink water and rest for two days.',
-      q: 'How long should Hana rest?', qAr: 'هنا لازم ترتاح قد إيه؟',
+      q: 'How long should Hana rest?', qAr: 'لازم ترتاح قد إيه؟',
       choices: ['Two days', 'One day', 'Three days', 'A week'], answer: 0, hint: 'for two days = لمدة يومين.' },
     { id: 'l3-12', audio: 'My father works in a hospital. He is a nurse.',
       q: 'What is the father\'s job?', qAr: 'شغل باباه إيه؟',
