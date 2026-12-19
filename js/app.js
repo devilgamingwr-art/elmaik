@@ -198,13 +198,18 @@
     });
 
     var nameEl = document.getElementById('name');
-    nameEl.addEventListener('change', function () {
+    function saveName() {
       state.name = nameEl.value.trim().slice(0, 18);
       save();
-    });
-    nameEl.addEventListener('blur', function () {
-      state.name = nameEl.value.trim().slice(0, 18);
-      save();
+      var av = document.querySelector('.avatar');
+      if (av) av.innerHTML = state.name ? esc(state.name.charAt(0)) : ic('mic', 22);
+    }
+    nameEl.addEventListener('change', saveName);
+    nameEl.addEventListener('blur', saveName);
+    nameEl.addEventListener('input', function () {
+      var av = document.querySelector('.avatar');
+      var v = nameEl.value.trim();
+      if (av) av.innerHTML = v ? esc(v.charAt(0)) : ic('mic', 22);
     });
 
     document.getElementById('chk-read').addEventListener('change', function (e) {
