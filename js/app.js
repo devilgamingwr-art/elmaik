@@ -389,31 +389,9 @@
     });
   }
 
-  function loadQuestion() {
-    stopTimer();
-    round.started = false;
-    round.timeLeft = round.limit;
-    round.q = buildQuestion(round.items[round.index]);
-
-    /* لو الصوت اتفصل في نص الجولة، بنحوّل أي سؤال جملة لسؤال فهم في نفس اللحظة */
-    if (readingMode() && round.q.type === 'l2') {
-      var used = {};
-      round.items.forEach(function (e) { if (e.item && e.item.id) used[e.item.id] = true; });
-      round.q = buildQuestion({ type: 'l3', item: l3For(used) });
-      round.converted = true;
-    }
-
-    document.getElementById('qnum').textContent = round.index + 1;
-    document.getElementById('qtotal').textContent = round.items.length;
-    document.getElementById('score').textContent = round.score;
-    document.getElementById('feedback').hidden = true;
-    document.getElementById('feedback').innerHTML = '';
-    document.getElementById('banner').hidden = true;
-    document.getElementById('banner').innerHTML = '';
-    document.getElementById('readbox').hidden = true;
-    document.getElementById('readbox').innerHTML = '';
-
+  function renderAsk() {
     var ask = document.getElementById('ask');
+    if (!ask || !round || !round.q) return;
     if (round.q.type === 'l3') {
       ask.innerHTML = '<div class="q-en" dir="ltr">' + esc(round.q.prompt) + '</div>' +
         '<div class="q-ar">' + esc(round.q.promptAr) + '</div>';
@@ -432,6 +410,42 @@
         answer(Number(b.getAttribute('data-i')), 'pick');
       });
     });
+    var hintEl = document.getElementById('hintline');
+    if (hintEl) hintEl.hidden = false;
+  }
+
+  /* في وضع القراءة: سؤال "اختار الجملة" بيتحوّل فورًا لسؤال فهم
+     لو الصوت اتقفل أو اتكسر في نص السؤال */
+  function convertL2(render) {
+    if (!round || !round.q || round.q.type !== 'l2' || !readingMode()) return false;
+    var used = {};
+    round.items.forEach(function (e) { if (e.item && e.item.id) used[e.item.id] = true; });
+    round.q = buildQuestion({ type: 'l3', item: l3For(used) });
+    round.converted = true;
+    if (render) renderAsk();
+    return true;
+  }
+
+  function loadQuestion() {
+    stopTimer();
+    round.started = false;
+    round.timeLeft = round.limit;
+    round.q = buildQuestion(round.items[round.index]);
+
+    /* لو الصوت اتفصل في نص الجولة، بنحوّل أي سؤال جملة لسؤال فهم في نفس اللحظة */
+    convertL2(false);
+
+    document.getElementById('qnum').textContent = round.index + 1;
+    document.getElementById('qtotal').textContent = round.items.length;
+    document.getElementById('score').textContent = round.score;
+    document.getElementById('feedback').hidden = true;
+    document.getElementById('feedback').innerHTML = '';
+    document.getElementById('banner').hidden = true;
+    document.getElementById('banner').innerHTML = '';
+    document.getElementById('readbox').hidden = true;
+    document.getElementById('readbox').innerHTML = '';
+
+    renderAsk();
 
     var playBtn = document.getElementById('btn-play');
     playBtn.hidden = false;
@@ -445,11 +459,21 @@
 
     updateTimerBar();
 
-    var noAudio = state.mute || SP.broken;
+    var noAudio = state.mute || SP.broken || (SP.initDone && !SP.ready());
     ['btn-replay', 'btn-slow'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.disabled = noAudio;
     });
+    if (!noAudio) {
+      setTimeout(function () {
+        if (!SP.ready() && round && round.q && !round.q.answered) {
+          ['btn-replay', 'btn-slow'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.disabled = true;
+          });
+        }
+      }, 1700);
+    }
 
     /* لو الصوت مقفول أو الجهاز مفيهوش صوت، نعرض النص على طول */
     var first = round.index === 0;
@@ -468,6 +492,7 @@
 
   function renderQuestionChrome() {
     /* بعد تغيير حالة الكتم: نظهر أو نخفي النص */
+    convertL2(true);
     if (state.mute) {
       showBanner('الصوت مقفول. شغّل الصوت من الزرار اللي فوق عشان تلعب بالسمع، أو اقرا السؤال هنا.', false);
       renderReadBox();
@@ -549,6 +574,7 @@
   }
 
   function speechUnavailable(quiet) {
+    convertL2(true);
     var sp = document.getElementById('speaker');
     if (sp) sp.classList.remove('speaking');
     ['btn-replay', 'btn-slow'].forEach(function (id) {
@@ -575,11 +601,21 @@
         round.timeLeft = 0;
         updateTimerBar();
 
-    var noAudio = state.mute || SP.broken;
+    var noAudio = state.mute || SP.broken || (SP.initDone && !SP.ready());
     ['btn-replay', 'btn-slow'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.disabled = noAudio;
     });
+    if (!noAudio) {
+      setTimeout(function () {
+        if (!SP.ready() && round && round.q && !round.q.answered) {
+          ['btn-replay', 'btn-slow'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.disabled = true;
+          });
+        }
+      }, 1700);
+    }
         answer(-1, 'timeout');
         return;
       }
@@ -590,11 +626,21 @@
       }
       updateTimerBar();
 
-    var noAudio = state.mute || SP.broken;
+    var noAudio = state.mute || SP.broken || (SP.initDone && !SP.ready());
     ['btn-replay', 'btn-slow'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.disabled = noAudio;
     });
+    if (!noAudio) {
+      setTimeout(function () {
+        if (!SP.ready() && round && round.q && !round.q.answered) {
+          ['btn-replay', 'btn-slow'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.disabled = true;
+          });
+        }
+      }, 1700);
+    }
     }, 100);
   }
 
