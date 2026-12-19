@@ -453,6 +453,7 @@
     var cap = document.getElementById('speaker-cap');
     if (cap) cap.hidden = false;
     document.getElementById('speaker').classList.remove('speaking');
+    document.getElementById('speaker').classList.remove('idle');
 
     document.getElementById('btn-combo').hidden = round.combo < 2;
     document.getElementById('btn-combo').innerHTML = ic('bolt', 15) + '<span>' + round.combo + ' ورا بعض</span>';
@@ -676,6 +677,8 @@
 
     var playBtnAfter = document.getElementById('btn-play');
     if (playBtnAfter) playBtnAfter.hidden = true;
+    var spAfter = document.getElementById('speaker');
+    if (spAfter) { spAfter.classList.remove('speaking'); spAfter.classList.add('idle'); }
     var capAfter = document.getElementById('speaker-cap');
     if (capAfter) capAfter.hidden = true;
 

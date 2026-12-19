@@ -245,6 +245,8 @@ b.num, .num { font-variant-numeric: tabular-nums; }
 
 .wave { grid-area: 1 / 1; display: flex; align-items: center; gap: 5px; height: 54px; opacity: 0; transition: opacity .15s ease; pointer-events: none; }
 .speaker.speaking .wave { opacity: 1; }
+.speaker.idle .wave { opacity: .45; }
+.speaker.idle .wave i { background: #5a5188; }
 .wave i {
   display: block;
   width: 6px;
